@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Garuda AI Market 2.0</title>
+    <style>
+        body { background: #000; color: #00f2ff; font-family: sans-serif; margin: 0; text-align: center; display: flex; flex-direction: column; min-height: 100vh; }
+        .orb { width: 90px; height: 90px; border: 3px solid #00f2ff; border-radius: 50%; margin: 20px auto; display: flex; align-items: center; justify-content: center; font-weight: bold; box-shadow: 0 0 20px #00f2ff; }
+        .btn-mic { background: #00f2ff; color: #000; border: none; padding: 18px 45px; border-radius: 50px; font-weight: bold; font-size: 18px; cursor: pointer; margin-bottom: 10px; }
+        #res-box { width: 90%; background: #0a1a1a; border: 1px solid #00f2ff; padding: 15px; margin: 10px auto; border-radius: 10px; color: #fff; text-align: left; font-size: 14px; min-height: 50px; }
+        #chart { width: 98%; height: 500px; margin: 10px auto; border: 1px solid #333; }
+    </style>
+</head>
+<body>
+
+    <h2 style="color:#00f2ff; padding:10px;">🦅 GARUDA AI 2.0</h2>
+    <div class="orb" id="orb">READY</div>
+    <button class="btn-mic" onclick="startGaruda()">SAY COMMAND</button>
+    <div id="res-box"><div id="msg">> Waiting for Neeraj...</div></div>
+    <div id="chart"><div id="tv_chart"></div></div>
+
+    <script src="https://s3.tradingview.com/tv.js"></script>
+    <script>
+        new TradingView.widget({ "autosize": true, "symbol": "BINANCE:BTCUSDT", "interval": "15", "theme": "dark", "container_id": "tv_chart" });
+
+        const KEY = "AIzaSyDKGIZzvE879788VUEERARohpxgoLHgQIc";
+
+        async function startGaruda() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const rec = new SpeechRecognition();
+            rec.lang = 'hi-IN';
+            const orb = document.getElementById('orb');
+            const msgBox = document.getElementById('msg');
+
+            rec.onstart = () => { orb.innerText = "LISTENING"; };
+
+            rec.onresult = async (e) => {
+                const userMsg = e.results[0][0].transcript;
+                msgBox.innerText = "> Neeraj: " + userMsg;
+                orb.innerText = "THINKING";
+
+                try {
+                    // VERSION V1 AUR MODEL GEMINI-PRO (STABLEST EVER)
+                    const r = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-pro:generateContent?key=${KEY}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: "Short hindi reply: " + userMsg }] }] })
+                    });
+                    
+                    const d = await r.json();
+                    
+                    if (d.error) {
+                        msgBox.innerText = "> API Bol Rahi Hai: " + d.error.message + ". Bhai 1 ghante baad try kar, Google teri key activate kar raha hai.";
+                        orb.innerText = "WAIT";
+                        return;
+                    }
+
+                    const reply = d.candidates[0].content.parts[0].text;
+                    msgBox.innerText = "> Garuda: " + reply;
+                    orb.innerText = "READY";
+
+                    const ut = new SpeechSynthesisUtterance(reply);
+                    ut.lang = 'hi-IN';
+                    window.speechSynthesis.speak(ut);
+                } catch (err) {
+                    msgBox.innerText = "> Connection Error.";
+                    orb.innerText = "RETRY";
+                }
+            };
+            rec.start();
+        }
+    </script>
+</body>
+</html>
